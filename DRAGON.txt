@@ -1,0 +1,348 @@
+-- ===================================================
+-- DRAGON FPS BOOSTER (Rainbow Theme Edition)
+-- Clean FPS/performance booster with simple key-lock UI
+-- No hidden remote-control / backdoor functionality.
+-- ===================================================
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local localPlayer = Players.LocalPlayer
+
+local ACCESS_KEY = "DRAGON56"
+
+if CoreGui:FindFirstChild("DragonFpsGui") then
+	CoreGui:FindFirstChild("DragonFpsGui"):Destroy()
+end
+
+-- ---------------------------------------------------
+-- UI SETUP
+-- ---------------------------------------------------
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "DragonFpsGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = localPlayer:FindFirstChild("PlayerGui") or CoreGui
+
+-- Rainbow color cycle helper
+local function rainbowColor(t)
+	return Color3.fromHSV((t % 5) / 5, 0.85, 1)
+end
+
+-- === KEY FRAME ===
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0, 300, 0, 170)
+keyFrame.Position = UDim2.new(0.5, -150, 0.5, -85)
+keyFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+keyFrame.BorderSizePixel = 0
+keyFrame.Active = true
+keyFrame.Draggable = true
+keyFrame.ZIndex = 20
+keyFrame.Parent = screenGui
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 12)
+keyCorner.Parent = keyFrame
+
+local keyStroke = Instance.new("UIStroke")
+keyStroke.Thickness = 2
+keyStroke.Color = Color3.fromRGB(255, 0, 170)
+keyStroke.Parent = keyFrame
+
+local keyTitle = Instance.new("TextLabel")
+keyTitle.Size = UDim2.new(1, 0, 0, 36)
+keyTitle.Position = UDim2.new(0, 0, 0, 8)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Text = "🐉 DRAGON FPS BOOSTER"
+keyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyTitle.TextSize = 18
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.ZIndex = 20
+keyTitle.Parent = keyFrame
+
+local keySubtitle = Instance.new("TextLabel")
+keySubtitle.Size = UDim2.new(1, 0, 0, 20)
+keySubtitle.Position = UDim2.new(0, 0, 0, 42)
+keySubtitle.BackgroundTransparency = 1
+keySubtitle.Text = "Enter access key to continue"
+keySubtitle.TextColor3 = Color3.fromRGB(190, 190, 190)
+keySubtitle.TextSize = 12
+keySubtitle.Font = Enum.Font.Gotham
+keySubtitle.ZIndex = 20
+keySubtitle.Parent = keyFrame
+
+local keyTextBox = Instance.new("TextBox")
+keyTextBox.Size = UDim2.new(1, -40, 0, 38)
+keyTextBox.Position = UDim2.new(0, 20, 0, 70)
+keyTextBox.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+keyTextBox.Text = ""
+keyTextBox.PlaceholderText = "Enter Key Here..."
+keyTextBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyTextBox.PlaceholderColor3 = Color3.fromRGB(140, 140, 140)
+keyTextBox.TextSize = 14
+keyTextBox.Font = Enum.Font.Gotham
+keyTextBox.ClearTextOnFocus = false
+keyTextBox.ZIndex = 20
+keyTextBox.Parent = keyFrame
+
+local keyBoxCorner = Instance.new("UICorner")
+keyBoxCorner.CornerRadius = UDim.new(0, 8)
+keyBoxCorner.Parent = keyTextBox
+
+local submitKeyBtn = Instance.new("TextButton")
+submitKeyBtn.Size = UDim2.new(1, -40, 0, 38)
+submitKeyBtn.Position = UDim2.new(0, 20, 0, 118)
+submitKeyBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 170)
+submitKeyBtn.Text = "Verify Key"
+submitKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+submitKeyBtn.TextSize = 14
+submitKeyBtn.Font = Enum.Font.GothamBold
+submitKeyBtn.ZIndex = 20
+submitKeyBtn.Parent = keyFrame
+
+local submitCorner = Instance.new("UICorner")
+submitCorner.CornerRadius = UDim.new(0, 8)
+submitCorner.Parent = submitKeyBtn
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -40, 0, 20)
+statusLabel.Position = UDim2.new(0, 20, 0, 158)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = ""
+statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+statusLabel.TextSize = 12
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.ZIndex = 20
+statusLabel.Parent = keyFrame
+
+-- Animate the border rainbow
+local hueT = 0
+local keyStrokeConn
+keyStrokeConn = RunService.RenderStepped:Connect(function(dt)
+	hueT += dt * 0.5
+	keyStroke.Color = rainbowColor(hueT)
+end)
+
+-- === MAIN FRAME (shown after key accepted) ===
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 260)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -130)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Active = true
+mainFrame.Draggable = true
+mainFrame.Visible = false
+mainFrame.ZIndex = 20
+mainFrame.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 12)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Thickness = 2
+mainStroke.Parent = mainFrame
+
+local mainTitle = Instance.new("TextLabel")
+mainTitle.Size = UDim2.new(1, -40, 0, 34)
+mainTitle.Position = UDim2.new(0, 16, 0, 8)
+mainTitle.BackgroundTransparency = 1
+mainTitle.Text = "🐉 DRAGON FPS BOOSTER"
+mainTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+mainTitle.TextSize = 17
+mainTitle.Font = Enum.Font.GothamBold
+mainTitle.TextXAlignment = Enum.TextXAlignment.Left
+mainTitle.ZIndex = 20
+mainTitle.Parent = mainFrame
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -38, 0, 10)
+closeBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 52)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeBtn.TextSize = 14
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.ZIndex = 20
+closeBtn.Parent = mainFrame
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeBtn
+
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(1, -32, 0, 26)
+fpsLabel.Position = UDim2.new(0, 16, 0, 46)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Text = "FPS: --"
+fpsLabel.TextColor3 = Color3.fromRGB(0, 255, 150)
+fpsLabel.TextSize = 16
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextXAlignment = Enum.TextXAlignment.Left
+fpsLabel.ZIndex = 20
+fpsLabel.Parent = mainFrame
+
+-- Toggle buttons container
+local function makeToggle(yPos, labelText, defaultOn)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -32, 0, 34)
+	row.Position = UDim2.new(0, 16, 0, yPos)
+	row.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
+	row.ZIndex = 20
+	row.Parent = mainFrame
+
+	local rowCorner = Instance.new("UICorner")
+	rowCorner.CornerRadius = UDim.new(0, 8)
+	rowCorner.Parent = row
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -60, 1, 0)
+	label.Position = UDim2.new(0, 10, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = labelText
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.TextSize = 13
+	label.Font = Enum.Font.Gotham
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.ZIndex = 20
+	label.Parent = row
+
+	local toggleBtn = Instance.new("TextButton")
+	toggleBtn.Size = UDim2.new(0, 44, 0, 22)
+	toggleBtn.Position = UDim2.new(1, -54, 0.5, -11)
+	toggleBtn.BackgroundColor3 = defaultOn and Color3.fromRGB(0, 200, 120) or Color3.fromRGB(70, 70, 78)
+	toggleBtn.Text = defaultOn and "ON" or "OFF"
+	toggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	toggleBtn.TextSize = 11
+	toggleBtn.Font = Enum.Font.GothamBold
+	toggleBtn.ZIndex = 20
+	toggleBtn.Parent = row
+
+	local toggleCorner = Instance.new("UICorner")
+	toggleCorner.CornerRadius = UDim.new(0, 6)
+	toggleCorner.Parent = toggleBtn
+
+	local state = defaultOn
+	toggleBtn.MouseButton1Click:Connect(function()
+		state = not state
+		toggleBtn.BackgroundColor3 = state and Color3.fromRGB(0, 200, 120) or Color3.fromRGB(70, 70, 78)
+		toggleBtn.Text = state and "ON" or "OFF"
+	end)
+
+	return row, function() return state end, toggleBtn
+end
+
+local lowGfxRow, getLowGfxState = makeToggle(84, "Low Graphics Mode", true)
+local noShadowRow, getNoShadowState = makeToggle(124, "Disable Shadows", true)
+local noFogRow, getNoFogState = makeToggle(164, "Disable Fog / Atmosphere", true)
+local noParticlesRow, getNoParticlesState = makeToggle(204, "Hide Particles & Effects", false)
+
+-- ---------------------------------------------------
+-- FPS COUNTER
+-- ---------------------------------------------------
+local frameCount = 0
+local lastUpdate = tick()
+local fpsConn
+fpsConn = RunService.RenderStepped:Connect(function()
+	frameCount += 1
+	local now = tick()
+	if now - lastUpdate >= 1 then
+		fpsLabel.Text = "FPS: " .. tostring(frameCount)
+		frameCount = 0
+		lastUpdate = now
+	end
+end)
+
+-- ---------------------------------------------------
+-- GRAPHICS OPTIMIZATION LOGIC
+-- ---------------------------------------------------
+local originalSettings = {
+	FogEnd = Lighting.FogEnd,
+	FogStart = Lighting.FogStart,
+	GlobalShadows = Lighting.GlobalShadows,
+	Brightness = Lighting.Brightness,
+}
+
+local function applyOptimizations()
+	-- Low graphics mode: reduce terrain/water/part detail where possible
+	if getLowGfxState() then
+		settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		pcall(function()
+			workspace.Terrain.WaterWaveSize = 0
+			workspace.Terrain.WaterWaveSpeed = 0
+			workspace.Terrain.WaterReflectance = 0
+			workspace.Terrain.WaterTransparency = 0
+		end)
+	end
+
+	if getNoShadowState() then
+		Lighting.GlobalShadows = false
+	else
+		Lighting.GlobalShadows = originalSettings.GlobalShadows
+	end
+
+	if getNoFogState() then
+		Lighting.FogStart = 100000
+		Lighting.FogEnd = 100000
+	else
+		Lighting.FogStart = originalSettings.FogStart
+		Lighting.FogEnd = originalSettings.FogEnd
+	end
+
+	if getNoParticlesState() then
+		for _, obj in ipairs(workspace:GetDescendants()) do
+			if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+				obj.Enabled = false
+			end
+		end
+	end
+end
+
+-- Re-apply periodically to catch newly spawned effects/parts
+task.spawn(function()
+	while screenGui.Parent do
+		pcall(applyOptimizations)
+		task.wait(2)
+	end
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = false
+end)
+
+-- Rainbow border animation for main frame too
+task.spawn(function()
+	local t = 0
+	while mainFrame.Parent do
+		t += task.wait(0.03) * 0.5
+		mainStroke.Color = rainbowColor(t)
+	end
+end)
+
+-- ---------------------------------------------------
+-- KEY SYSTEM
+-- ---------------------------------------------------
+submitKeyBtn.MouseButton1Click:Connect(function()
+	local enteredKey = keyTextBox.Text
+	if enteredKey == ACCESS_KEY then
+		keyFrame.Visible = false
+		mainFrame.Visible = true
+		applyOptimizations()
+	else
+		statusLabel.Text = "Invalid key. Try again."
+	end
+end)
+
+keyTextBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		local enteredKey = keyTextBox.Text
+		if enteredKey == ACCESS_KEY then
+			keyFrame.Visible = false
+			mainFrame.Visible = true
+			applyOptimizations()
+		else
+			statusLabel.Text = "Invalid key. Try again."
+		end
+	end
+end)
